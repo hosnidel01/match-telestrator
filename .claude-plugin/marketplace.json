@@ -1,8 +1,16 @@
 {
   "name": "match-telestrator",
-  "version": "1.0.0",
-  "description": "Football match tactical analysis and telestration workflow with 16:9 and 9:16 layouts, pitch-locked overlays, motion tracking, match auditing, voice-over sync, and audio mixing.",
-  "author": {
+  "owner": {
     "name": "Match Telestrator"
-  }
+  },
+  "metadata": {
+    "description": "Football tactical analysis plugin marketplace"
+  },
+  "plugins": [
+    {
+      "name": "match-telestrator",
+      "source": "./",
+      "description": "Football match tactical analysis and telestration"
+    }
+  ]
 }
