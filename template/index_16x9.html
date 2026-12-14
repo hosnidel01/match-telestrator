@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Match Telestrator — __MATCH_TITLE__</title>
+<style>
+  @font-face { font-family: 'Sans'; font-weight: 700; src: url('../../core/assets/fonts/NotoSans-Bold.ttf'); }
+  @font-face { font-family: 'Sans'; font-weight: 900; src: url('../../core/assets/fonts/NotoSans-Black.ttf'); }
+  @font-face { font-family: 'Cond'; font-weight: 600; src: url('../../core/assets/fonts/BarlowCondensed-SemiBold.ttf'); }
+  @font-face { font-family: 'Cond'; font-weight: 800; font-style: italic; src: url('../../core/assets/fonts/BarlowCondensed-ExtraBoldItalic.ttf'); }
+  @font-face { font-family: 'Mono'; font-weight: 500; src: url('../../core/assets/fonts/IBMPlexMono-Medium.ttf'); }
+  html, body { margin: 0; background: #0C1411; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="telestrator_lib.js"></script>
+<script>
+const W = 1920, H = 1080;
+const C = document.getElementById('c'), X = C.getContext('2d');
+const DBG = new URLSearchParams(location.search).get('dbg') === '1';
+
+let TL = null, CUES = [], PITCH = {}, TRACKS = {};
+const IMGS = {};
+const loadImg = s => new Promise(res => {
+  const i = new Image();
+  i.onload = () => res(i);
+  i.onerror = () => res(null);
+  i.src = s;
+});
+
+function cornerBug(mode, live) {
+  X.save();
+  X.fillStyle = COL.ink; X.fillRect(1450, 38, 108, 66);
+  X.fillStyle = '#080C0E'; X.font = `900 28px ${F_S}`; X.textAlign = 'center'; X.textBaseline = 'middle';
+  X.fillText('PL', 1504, 72);
+  X.fillStyle = 'rgba(8,12,14,0.92)'; X.fillRect(1558, 38, 324, 66);
+  X.fillStyle = '#fff'; X.textAlign = 'left'; X.font = `800 italic 25px ${F_C}`;
+  X.fillText('PITCH LINE', 1578, 61);
+  X.fillStyle = COL.ink; X.font = `600 16px ${F_C}`;
+  X.fillText(mode, 1578, 86);
+  if (live) {
+    X.fillStyle = COL.space;
+    X.beginPath(); X.arc(1852, 61, 7, 0, Math.PI * 2); X.fill();
+  }
+  X.restore();
+}
+
+function scoreBar(s0, s1, min, k = 1) {
+  X.save(); X.globalAlpha = eo(k);
+  X.fillStyle = 'rgba(8,12,14,0.92)'; X.fillRect(1390, 956, 470, 68);
+  X.fillStyle = '#fff'; X.font = `800 italic 30px ${F_C}`; X.textAlign = 'center'; X.textBaseline = 'middle';
+  X.fillText('__HOME__', 1452, 991);
+  X.fillText('__AWAY__', 1700, 991);
+  X.fillStyle = COL.ink; X.fillRect(1514, 964, 124, 52);
+  X.fillStyle = '#080C0E'; X.font = `800 italic 34px ${F_C}`;
+  X.fillText(`${s0} - ${s1}`, 1576, 991);
+  X.fillStyle = 'rgba(255,255,255,0.2)'; X.fillRect(1756, 970, 2, 40);
+  X.fillStyle = COL.ink; X.font = `800 italic 24px ${F_C}`;
+  X.fillText(min, 1806, 991);
+  X.restore();
+}
+
+function findingCard(x, y, title, sub, k) {
+  if (k <= 0) return;
+  const kk = eo(k);
+  X.save(); X.globalAlpha = kk;
+  X.font = `900 32px ${F_S}`;
+  const tw = Math.max(X.measureText(title).width, 280) + 54;
+  X.fillStyle = 'rgba(8,12,14,0.92)'; X.fillRect(x, y, tw, 86);
+  X.fillStyle = COL.ink; X.fillRect(x, y, 8, 86);
+  X.fillStyle = '#fff'; X.textBaseline = 'top';
+  X.fillText(title, x + 24, y + 14);
+  X.fillStyle = COL.ink; X.font = `600 19px ${F_C}`;
+  X.fillText(sub, x + 24, y + 54);
+  X.restore();
+}
+
+function subtitleBar(t) {
+  const c = CUES.find(q => t >= q.t0 && t <= q.t1);
+  if (!c) return;
+  X.save();
+  X.font = `600 28px ${F_C}`;
+  const lines = wrapSubLines(X, c.text, 920);
+  const h = lines.length > 1 ? 86 : 56;
+  const w = Math.max(...lines.map(l => X.measureText(l).width)) + 56;
+  const x = 120, y = 1024 - h;
+  X.fillStyle = 'rgba(8,12,14,0.92)'; X.fillRect(x, y, w, h);
+  X.fillStyle = COL.ink; X.fillRect(x, y, 6, h);
+  X.fillStyle = '#fff'; X.textBaseline = 'middle';
+  lines.forEach((l, i) => X.fillText(l, x + 24, y + (lines.length === 1 ? h / 2 : 28 + i * 32)));
+  X.restore();
+}
+
+function render(t) {
+  X.fillStyle = COL.board; X.fillRect(0, 0, W, H);
+  if (!TL) return;
+  const s = TL.seg.find(q => t >= q.t0 && t < q.t1) || TL.seg[TL.seg.length - 1];
+  const st = seg(t, s.t0, s.t1);
+
+  if (s.clip) {
+    const f = Math.round(lerp(s.f0, s.f1, st));
+    const img = IMGS[`${s.clip}_${String(f).padStart(3, '0')}`];
+    if (img) X.drawImage(img, 0, 0, W, H);
+    const isLive = s.id.endsWith('live');
+    drawTopLeftMask(X, '__MATCH_TITLE__', isLive ? 'ETIHAD STADIUM · LIVE' : `|| ${(f / 30).toFixed(2)}s  F${String(f).padStart(3, '0')}`, isLive);
+    if (s.id === 'g1fz') {
+      findingCard(1140, 190, 'GOAL ONE ANALYSIS', 'REPLACE WITH VERIFIED FINDING', seg(st, 0.08, 0.28));
+    }
+    scoreBar(0, 0, "10'");
+    cornerBug(isLive ? 'LIVE' : 'ANALYSIS', isLive);
+  } else {
+    cornerBug('TACTICAL BOARD', false);
+  }
+  subtitleBar(t);
+}
+
+window.seekTo = t => render(t);
+
+(async () => {
+  await document.fonts.ready;
+  TL = await (await fetch('timeline.json')).json();
+  try { CUES = await (await fetch('audio/cues.json')).json(); } catch {}
+  try { PITCH = await (await fetch('assets/pitch.json')).json(); } catch {}
+  try { TRACKS = await (await fetch('assets/tracks.json')).json(); } catch {}
+  const jobs = [];
+  for (const s of TL.seg) {
+    if (!s.clip) continue;
+    for (let f = Math.min(s.f0, s.f1); f <= Math.max(s.f0, s.f1); f++) {
+      const k = `${s.clip}_${String(f).padStart(3, '0')}`;
+      if (!IMGS[k]) {
+        IMGS[k] = null;
+        jobs.push(loadImg(`assets/${s.clip}/${String(f).padStart(3, '0')}.jpg`).then(im => IMGS[k] = im));
+      }
+    }
+  }
+  await Promise.all(jobs);
+  window.READY = true;
+  render(0);
+})();
+</script>
+</body>
+</html>

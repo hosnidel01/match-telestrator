@@ -1,0 +1,11 @@
+{
+  "slug": "match-telestrator",
+  "en": "Match Telestrator",
+  "ar": "تحليل المباريات",
+  "based_on": "telestrator",
+  "borrows": [],
+  "sizes": ["1920x1080", "1080x1920"],
+  "default_audio": "no-music",
+  "created": "2026-12-13",
+  "line": "Dedicated football tactical telestrator with dual 16:9 / 9:16 layout, foot-locked rings, forward ball arrows, pitch-space homography overlays, and no-music TTS mix."
+}

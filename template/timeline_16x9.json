@@ -1,0 +1,16 @@
+{
+  "dur": 20.0,
+  "fps": 30,
+  "seg": [
+    { "id": "sting",  "t0": 0.00,  "t1": 0.80 },
+    { "id": "g1live", "t0": 0.80,  "t1": 3.50,  "clip": "a", "f0": 20, "f1": 80 },
+    { "id": "g1fz",   "t0": 3.50,  "t1": 6.50,  "clip": "a", "f0": 80, "f1": 80 },
+    { "id": "g1go",   "t0": 6.50,  "t1": 10.50, "clip": "a", "f0": 80, "f1": 150 },
+    { "id": "map",    "t0": 10.50, "t1": 15.50 },
+    { "id": "notes",  "t0": 15.50, "t1": 20.00 }
+  ],
+  "vo": [
+    { "id": "vo_01", "t": 3.55,  "text": "Goal one breakdown goes here." },
+    { "id": "vo_02", "t": 11.00, "text": "Match summary and shot map." }
+  ]
+}
