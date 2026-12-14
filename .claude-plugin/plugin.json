@@ -1,0 +1,21 @@
+
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin.json",
+  "name": "match-telestrator",
+  "displayName": "Match Telestrator",
+  "version": "1.0.0",
+  "description": "Football tactical analysis and telestration assistant. Helps analyze match footage, identify tactical patterns, and create professional analysis workflows.",
+  "author": {
+    "name": "Hosni Del"
+  },
+  "repository": "https://github.com/hosnidel01/match-telestrator",
+  "license": "MIT",
+  "keywords": [
+    "football",
+    "soccer",
+    "tactical-analysis",
+    "telestration",
+    "sports-analysis",
+    "video-analysis"
+  ]
+}
